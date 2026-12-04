@@ -82,7 +82,7 @@ router.post("/coach", authenticate, async (req, res) => {
       "Give practical, safe, personalized advice tailored to their question and metrics. Keep the response well-structured with bullet points and under 220 words. Include a brief reminder to consult a doctor for medical conditions if relevant.",
     ].join(" ");
 
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(
       apiKey
     )}`;
 
