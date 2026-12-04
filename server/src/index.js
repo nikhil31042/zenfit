@@ -16,7 +16,7 @@ const PORT = process.env.PORT || 5000;
 app.use(helmet());
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: process.env.CLIENT_URL || true,
     credentials: true,
   })
 );
@@ -41,13 +41,25 @@ app.use((req, res) => {
   res.status(404).json({ error: "Route not found." });
 });
 
-initializeDatabase()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log(`ZenFit PERN API running on http://localhost:${PORT}`);
+let initPromise = null;
+export function ensureDbInitialized() {
+  if (!initPromise) {
+    initPromise = initializeDatabase();
+  }
+  return initPromise;
+}
+
+if (!process.env.VERCEL) {
+  ensureDbInitialized()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`ZenFit PERN API running on http://localhost:${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error("Failed to initialize database on startup:", err.message);
+      process.exit(1);
     });
-  })
-  .catch((err) => {
-    console.error("Failed to initialize database on startup:", err.message);
-    process.exit(1);
-  });
+}
+
+export default app;
