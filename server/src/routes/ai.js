@@ -82,40 +82,47 @@ router.post("/coach", authenticate, async (req, res) => {
       "Give practical, safe, personalized advice tailored to their question and metrics. Keep the response well-structured with bullet points and under 220 words. Include a brief reminder to consult a doctor for medical conditions if relevant.",
     ].join(" ");
 
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(
-      apiKey
-    )}`;
+    const models = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+    let text = "";
 
-    const response = await fetch(geminiUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: "user",
-            parts: [{ text: `${systemContext}\n\nUser Question: ${prompt.trim()}` }],
+    for (const model of models) {
+      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
+        apiKey
+      )}`;
+
+      const response = await fetch(geminiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({
+          contents: [
+            {
+              role: "user",
+              parts: [{ text: `${systemContext}\n\nUser Question: ${prompt.trim()}` }],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 450,
           },
-        ],
-        generationConfig: {
-          temperature: 0.7,
-          maxOutputTokens: 450,
-        },
-      }),
-    });
+        }),
+      });
 
-    if (!response.ok) {
-      const errBody = await response.text();
-      console.error("Gemini API error:", response.status, errBody);
-      const reply = buildSmartFallback({ prompt: prompt.trim(), bmi, category, tdee, weightKg, heightCm });
-      return res.json({ reply, provider: "zenfit-smart-fallback" });
+      if (!response.ok) {
+        const errBody = await response.text();
+        console.error(`Gemini API error (${model}):`, response.status, errBody);
+        continue;
+      }
+
+      const data = await response.json();
+      text =
+        data?.candidates?.[0]?.content?.parts
+          ?.map((p) => p.text)
+          .filter(Boolean)
+          .join("\n") || "";
+
+      if (text) break;
     }
-
-    const data = await response.json();
-    const text =
-      data?.candidates?.[0]?.content?.parts
-        ?.map((p) => p.text)
-        .filter(Boolean)
-        .join("\n") || "";
 
     if (!text) {
       const reply = buildSmartFallback({ prompt: prompt.trim(), bmi, category, tdee, weightKg, heightCm });
