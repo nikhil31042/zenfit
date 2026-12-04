@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZenFit — BMI &amp; Fitness Tracker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-content">
+      <a href="#" class="brand">
+        <span class="brand-icon" aria-hidden="true">⚡</span>
+        <span class="brand-text">Zen<span>Fit</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#calculator">Calculator</a>
+        <a href="#recommendations">Recommendations</a>
+        <a href="#history">History</a>
+        <a href="#categories">BMI Guide</a>
+      </nav>
+      <button
+        id="themeToggle"
+        class="theme-toggle"
+        type="button"
+        aria-label="Toggle dark mode"
+        title="Toggle dark/light theme"
+      >
+        <span id="themeIcon">🌙</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="hero-badge">Personal Health &amp; Fitness Companion</div>
+      <h1>Track Your BMI. Get Personalized Fitness &amp; Diet Guidance.</h1>
+      <p>
+        Calculate your Body Mass Index in seconds, understand your health category,
+        and receive tailored diet and workout tips designed around your body metrics.
+      </p>
+    </section>
+
+    <!-- Calculator & Result Grid -->
+    <section id="calculator" class="grid-two-col">
+      <!-- Input Card -->
+      <div class="card">
+        <div class="card-header">
+          <h2>BMI Calculator</h2>
+          <div class="unit-switch" role="group" aria-label="Measurement units">
+            <button type="button" class="unit-btn active" data-unit="metric">Metric (cm / kg)</button>
+            <button type="button" class="unit-btn" data-unit="imperial">Imperial (ft / lbs)</button>
+          </div>
+        </div>
+
+        <form id="bmiForm" novalidate>
+          <!-- Metric Inputs -->
+          <div id="metricInputs" class="unit-group">
+            <div class="form-group">
+              <div class="label-row">
+                <label for="heightCm">Height (cm)</label>
+                <span class="value-pill" id="heightCmDisplay">172 cm</span>
+              </div>
+              <div class="input-slider-row">
+                <input type="range" id="heightCmRange" min="100" max="240" value="172" />
+                <input type="number" id="heightCm" min="50" max="260" step="0.5" value="172" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <div class="label-row">
+                <label for="weightKg">Weight (kg)</label>
+                <span class="value-pill" id="weightKgDisplay">68 kg</span>
+              </div>
+              <div class="input-slider-row">
+                <input type="range" id="weightKgRange" min="30" max="200" value="68" />
+                <input type="number" id="weightKg" min="20" max="300" step="0.1" value="68" required />
+              </div>
+            </div>
+          </div>
+
+          <!-- Imperial Inputs -->
+          <div id="imperialInputs" class="unit-group hidden">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="heightFt">Height (ft)</label>
+                <input type="number" id="heightFt" min="2" max="8" value="5" />
+              </div>
+              <div class="form-group">
+                <label for="heightIn">Height (in)</label>
+                <input type="number" id="heightIn" min="0" max="11" step="0.5" value="8" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <div class="label-row">
+                <label for="weightLbs">Weight (lbs)</label>
+                <span class="value-pill" id="weightLbsDisplay">150 lbs</span>
+              </div>
+              <div class="input-slider-row">
+                <input type="range" id="weightLbsRange" min="66" max="440" value="150" />
+                <input type="number" id="weightLbs" min="45" max="660" step="0.5" value="150" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Optional Profile Details -->
+          <div class="form-row">
+            <div class="form-group">
+              <label for="age">Age (years)</label>
+              <input type="number" id="age" min="10" max="100" value="22" />
+            </div>
+            <div class="form-group">
+              <label for="gender">Gender</label>
+              <select id="gender">
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="activityLevel">Activity Level</label>
+            <select id="activityLevel">
+              <option value="1.2">Sedentary (little or no exercise)</option>
+              <option value="1.375">Lightly Active (1–3 days/week)</option>
+              <option value="1.55" selected>Moderately Active (3–5 days/week)</option>
+              <option value="1.725">Very Active (6–7 days/week)</option>
+              <option value="1.9">Athlete (intense daily training)</option>
+            </select>
+          </div>
+
+          <p id="formError" class="form-error hidden" role="alert"></p>
+
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary">Calculate BMI</button>
+            <button type="button" id="saveHistoryBtn" class="btn btn-secondary">Save Check-in</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Result Card -->
+      <div class="card result-card" aria-live="polite">
+        <div class="card-header">
+          <h2>Your Result</h2>
+          <span id="categoryBadge" class="badge badge-normal">Normal Weight</span>
+        </div>
+
+        <div class="bmi-score-box">
+          <div class="bmi-number" id="bmiValue">23.0</div>
+          <div class="bmi-subtext">kg/m² &bull; <span id="bmiSummary">Healthy weight range</span></div>
+        </div>
+
+        <!-- BMI Spectrum Gauge -->
+        <div class="gauge-wrapper">
+          <div class="gauge-bar">
+            <div class="gauge-seg seg-under" title="Underweight (< 18.5)"></div>
+            <div class="gauge-seg seg-normal" title="Normal (18.5 - 24.9)"></div>
+            <div class="gauge-seg seg-over" title="Overweight (25.0 - 29.9)"></div>
+            <div class="gauge-seg seg-obese" title="Obese (30.0+)"></div>
+            <div id="gaugeMarker" class="gauge-marker" style="left: 42%;"></div>
+          </div>
+          <div class="gauge-labels">
+            <span>15</span>
+            <span>18.5</span>
+            <span>25</span>
+            <span>30</span>
+            <span>40+</span>
+          </div>
+        </div>
+
+        <!-- Key Metrics -->
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Healthy Weight Range</span>
+            <strong class="stat-value" id="healthyRange">54.7 – 73.7 kg</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Est. Daily Calories</span>
+            <strong class="stat-value" id="tdeeValue">2,560 kcal</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Weight Goal</span>
+            <strong class="stat-value" id="goalAction">Maintain &amp; Tone</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Personalized Recommendations Section -->
+    <section id="recommendations" class="card section-spacer">
+      <div class="card-header wrap-header">
+        <div>
+          <h2>Personalized Fitness &amp; Diet Recommendations</h2>
+          <p class="muted" id="recSubtitle">Tailored for your current BMI category and activity level.</p>
+        </div>
+        <div class="tab-group" role="tablist" aria-label="Recommendation tabs">
+          <button type="button" class="tab-btn active" data-tab="diet" role="tab" aria-selected="true">Diet Plan</button>
+          <button type="button" class="tab-btn" data-tab="workout" role="tab" aria-selected="false">Workout Tips</button>
+          <button type="button" class="tab-btn" data-tab="habits" role="tab" aria-selected="false">Daily Habits</button>
+        </div>
+      </div>
+
+      <div id="recBanner" class="rec-banner"></div>
+
+      <div id="tab-diet" class="tab-panel active">
+        <div class="rec-grid" id="dietGrid"></div>
+      </div>
+
+      <div id="tab-workout" class="tab-panel">
+        <div class="rec-grid" id="workoutGrid"></div>
+      </div>
+
+      <div id="tab-habits" class="tab-panel">
+        <div class="rec-grid" id="habitsGrid"></div>
+      </div>
+    </section>
+
+    <!-- History & Progress Section -->
+    <section id="history" class="card section-spacer">
+      <div class="card-header wrap-header">
+        <div>
+          <h2>Progress &amp; Check-in History</h2>
+          <p class="muted">Saved locally in your browser so you can track changes over time.</p>
+        </div>
+        <button type="button" id="clearHistoryBtn" class="btn btn-outline-danger btn-sm">Clear History</button>
+      </div>
+
+      <div id="historyEmpty" class="empty-state">
+        No check-ins saved yet. Click <strong>Save Check-in</strong> in the calculator to start tracking your progress.
+      </div>
+
+      <div id="historyContent" class="hidden">
+        <div class="chart-container">
+          <canvas id="bmiChart" width="800" height="240" aria-label="BMI trend chart"></canvas>
+        </div>
+        <div class="table-wrapper">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Weight</th>
+                <th>Height</th>
+                <th>BMI</th>
+                <th>Category</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Standard BMI Categories Reference -->
+    <section id="categories" class="card section-spacer">
+      <h2>Standard WHO BMI Categories</h2>
+      <p class="muted">Body Mass Index is calculated as weight (kg) divided by height squared (m²).</p>
+      <div class="category-cards">
+        <div class="cat-card cat-under">
+          <span class="cat-range">&lt; 18.5</span>
+          <h3>Underweight</h3>
+          <p>Focus on nutrient-dense calorie surplus, protein intake, and progressive strength training.</p>
+        </div>
+        <div class="cat-card cat-normal">
+          <span class="cat-range">18.5 – 24.9</span>
+          <h3>Normal Weight</h3>
+          <p>Maintain balanced macros, regular cardio, and resistance workouts to preserve lean mass.</p>
+        </div>
+        <div class="cat-card cat-over">
+          <span class="cat-range">25.0 – 29.9</span>
+          <h3>Overweight</h3>
+          <p>Aim for a moderate calorie deficit, high-protein meals, and consistent low-impact cardio.</p>
+        </div>
+        <div class="cat-card cat-obese">
+          <span class="cat-range">&ge; 30.0</span>
+          <h3>Obese</h3>
+          <p>Prioritize sustainable nutrition changes, joint-friendly movement, and medical guidance.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-content">
+      <p><strong>ZenFit</strong> &mdash; BMI &amp; Fitness Tracker</p>
+      <p class="disclaimer">
+        Disclaimer: BMI is a general screening tool and does not directly measure body fat or muscle mass.
+        Consult a healthcare professional before starting any intensive diet or workout program.
+      </p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
