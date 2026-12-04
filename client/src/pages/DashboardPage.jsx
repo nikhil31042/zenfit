@@ -35,6 +35,11 @@ export default function DashboardPage() {
   const [statusMsg, setStatusMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiMessages, setAiMessages] = useState([]);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState("");
+
   const effectiveHeightCm =
     unit === "metric" ? Number(heightCm) : (Number(heightFt) * 12 + Number(heightIn)) * 2.54;
   const effectiveWeightKg =
@@ -95,6 +100,38 @@ export default function DashboardPage() {
       setHistory((prev) => prev.filter((r) => r.id !== id));
     } catch (err) {
       setErrorMsg(err.message);
+    }
+  }
+
+  async function askAiCoach(customPrompt) {
+    const query = (customPrompt ?? aiPrompt).trim();
+    if (!query) return;
+
+    setAiError("");
+    setAiLoading(true);
+    try {
+      const data = await apiRequest("/ai/coach", {
+        method: "POST",
+        body: JSON.stringify({
+          prompt: query,
+          bmi,
+          category: category.label,
+          heightCm: Math.round(effectiveHeightCm * 10) / 10,
+          weightKg: Math.round(effectiveWeightKg * 10) / 10,
+          tdee,
+          age,
+          gender,
+        }),
+      });
+      setAiMessages((prev) => [
+        { id: Date.now(), prompt: query, reply: data.reply, provider: data.provider },
+        ...prev,
+      ]);
+      if (!customPrompt) setAiPrompt("");
+    } catch (err) {
+      setAiError(err.message);
+    } finally {
+      setAiLoading(false);
     }
   }
 
@@ -281,6 +318,77 @@ export default function DashboardPage() {
             </div>
           ))}
         </div>
+      </div>
+
+      {/* AI Fitness & Diet Coach */}
+      <div className="card mt-2">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem" }}>
+          <div>
+            <h2 style={{ margin: 0 }}>AI Fitness &amp; Diet Coach</h2>
+            <p className="muted" style={{ margin: "0.2rem 0 0" }}>
+              Ask for custom meal plans, workouts, or macro advice beyond the saved tips.
+            </p>
+          </div>
+          <span className="badge badge-normal">Uses live BMI ({bmi.toFixed(1)}) &amp; TDEE ({tdee} kcal)</span>
+        </div>
+
+        <div className="tabs mt-1">
+          {[
+            "Give me a 1-day Indian meal plan for my BMI",
+            "Suggest a 30-min home workout",
+            "High-protein vegetarian snack ideas",
+          ].map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              className="tab-btn"
+              disabled={aiLoading}
+              onClick={() => askAiCoach(preset)}
+            >
+              {preset}
+            </button>
+          ))}
+        </div>
+
+        <form
+          className="mt-1"
+          style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            askAiCoach();
+          }}
+        >
+          <input
+            style={{ flex: "1 1 260px" }}
+            placeholder="Ask anything (e.g., 4-day gym split for fat loss, high-protein breakfast)..."
+            value={aiPrompt}
+            onChange={(e) => setAiPrompt(e.target.value)}
+            disabled={aiLoading}
+          />
+          <button type="submit" className="btn btn-primary" disabled={aiLoading}>
+            {aiLoading ? "Thinking..." : "Ask AI Coach"}
+          </button>
+        </form>
+
+        {aiError && <div className="alert alert-error mt-1">{aiError}</div>}
+
+        {aiMessages.length > 0 && (
+          <div style={{ display: "grid", gap: "0.85rem", marginTop: "1rem" }}>
+            {aiMessages.map((msg) => (
+              <div key={msg.id} className="stat-card">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", marginBottom: "0.45rem" }}>
+                  <strong>Q: {msg.prompt}</strong>
+                  <span className="badge badge-under">
+                    {msg.provider === "gemini" ? "Gemini AI" : "Smart Coach"}
+                  </span>
+                </div>
+                <pre style={{ margin: 0, whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "0.9rem" }} className="muted">
+                  {msg.reply}
+                </pre>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* History Table */}
